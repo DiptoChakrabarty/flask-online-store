@@ -3,7 +3,7 @@ import bcrypt
 from model.users import UserModel
 from flask import request,make_response,render_template,jsonify
 from flask_jwt_extended import ( create_access_token,
-create_refresh_token,jwt_refresh_token_required,get_jwt_identity,jwt_required,get_raw_jwt)
+create_refresh_token,jwt_refresh_token_required,get_jwt_identity,get_jwt_claims,jwt_required,get_raw_jwt)
 from blacklist import black
 from schemas.users import UserSchema
 from marshmallow import ValidationError
@@ -52,7 +52,12 @@ class usermethods(Resource):
         return user_schema.dump(user),200
     
     @classmethod
+    @jwt_required
     def get(cls,user_id):
+        current_user = get_jwt_identity()
+        claims = get_jwt_claims()
+        if current_user != user_id and not claims["is_admin"]:
+            return {"msg": "Not authorized"},403
         user = UserModel.find_by_id(user_id)
         if not user:
             return {"msg": "User not found"},404
